@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Tic-Tac-Toe Game</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; background: #f0f0f0; }
+        h1 { margin-top: 30px; }
+        #gameBoard {
+            display: grid;
+            grid-template-columns: repeat(3, 80px);
+            grid-template-rows: repeat(3, 80px);
+            gap: 8px;
+            justify-content: center;
+            margin: 30px auto;
+            width: max-content;
+        }
+        .cell {
+            width: 80px;
+            height: 80px;
+            background: #fff;
+            font-size: 2.5em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px #ccc;
+            user-select: none;
+            transition: background 0.2s;
+        }
+        .cell:hover { background: #e0e0e0; }
+        #status { margin: 20px; font-size: 1.2em; }
+        #controls { margin: 20px; }
+        button { padding: 8px 18px; font-size: 1em; margin: 0 8px; }
+    </style>
+</head>
+<body>
+    <h1>Tic-Tac-Toe</h1>
+    <div id="controls">
+        <button onclick="startGame('human')">2 Players</button>
+        <button onclick="startGame('computer')">Vs Computer</button>
+        <button onclick="resetGame()">Reset</button>
+    </div>
+    <div id="status">Choose a mode to start!</div>
+    <div id="gameBoard"></div>
+
+    <script>
+        const boardElem = document.getElementById('gameBoard');
+        const statusElem = document.getElementById('status');
+        let board, currentPlayer, gameActive, mode;
+
+        function startGame(selectedMode) {
+            mode = selectedMode;
+            board = Array(9).fill('');
+            currentPlayer = 'X';
+            gameActive = true;
+            renderBoard();
+            statusElem.textContent = mode === 'computer'
+                ? "Your turn! (You are X)"
+                : "Player X's turn";
+        }
+
+        function resetGame() {
+            board = Array(9).fill('');
+            currentPlayer = 'X';
+            gameActive = false;
+            boardElem.innerHTML = '';
+            statusElem.textContent = "Choose a mode to start!";
+        }
+
+        function renderBoard() {
+            boardElem.innerHTML = '';
+            board.forEach((cell, idx) => {
+                const cellDiv = document.createElement('div');
+                cellDiv.className = 'cell';
+                cellDiv.textContent = cell;
+                cellDiv.onclick = () => handleCellClick(idx);
+                boardElem.appendChild(cellDiv);
+            });
+        }
+
+        function handleCellClick(idx) {
+            if (!gameActive || board[idx]) return;
+            board[idx] = currentPlayer;
+            renderBoard();
+            if (checkWin(currentPlayer)) {
+                statusElem.textContent = (mode === 'computer' && currentPlayer === 'O')
+                    ? "Computer wins!"
+                    : `Player ${currentPlayer} wins!`;
+                gameActive = false;
+                return;
+            }
+            if (board.every(cell => cell)) {
+                statusElem.textContent = "It's a draw!";
+                gameActive = false;
+                return;
+            }
+            if (mode === 'computer') {
+                currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+                if (currentPlayer === 'O') {
+                    statusElem.textContent = "Computer's turn...";
+                    setTimeout(computerMove, 500);
+                } else {
+                    statusElem.textContent = "Your turn! (You are X)";
+                }
+            } else {
+                currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+                statusElem.textContent = `Player ${currentPlayer}'s turn`;
+            }
+        }
+
+        function computerMove() {
+            // Simple AI: pick random empty cell
+            let emptyCells = board.map((cell, i) => cell === '' ? i : null).filter(i => i !== null);
+            // Try to win or block
+            let move = findBestMove('O') || findBestMove('X') || emptyCells[Math.floor(Math.random() * emptyCells.length)];
+            board[move] = 'O';
+            renderBoard();
+            if (checkWin('O')) {
+                statusElem.textContent = "Computer wins!";
+                gameActive = false;
+                return;
+            }
+            if (board.every(cell => cell)) {
+                statusElem.textContent = "It's a draw!";
+                gameActive = false;
+                return;
+            }
+            currentPlayer = 'X';
+            statusElem.textContent = "Your turn! (You are X)";
+        }
+
+        function findBestMove(player) {
+            // Try to win or block
+            for (let i = 0; i < 9; i++) {
+                if (!board[i]) {
+                    board[i] = player;
+                    if (checkWin(player)) {
+                        board[i] = '';
+                        return i;
+                    }
+                    board[i] = '';
+                }
+            }
+            return null;
+        }
+
+        function checkWin(player) {
+            const wins = [
+                [0,1,2],[3,4,5],[6,7,8], // rows
+                [0,3,6],[1,4,7],[2,5,8], // cols
+                [0,4,8],[2,4,6]          // diags
+            ];
+            return wins.some(line => line.every(i => board[i] === player));
+        }
+
+        // Initialize empty
+        resetGame();
+    </script>
+</body>
+</html>
